@@ -1,0 +1,19 @@
+{
+  "name": "railway-refund-change-desk-059",
+  "version": "1.0.0",
+  "private": true,
+  "description": "车站人工退改签核台：快捷键连切车次的代次守卫/立即中止/短时防抖，延迟倒挂工况对照，开车前截止闸门与锁库余票核验，旅客单版本升版与老凭证永久封存，冷启脚本预算与按键/堆内存指标。",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node scripts/selftest.mjs",
+    "budget": "node scripts/check-budget.mjs",
+    "verify": "node scripts/check-budget.mjs && node scripts/selftest.mjs",
+    "verify:browser": "node tests/browser-verify.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

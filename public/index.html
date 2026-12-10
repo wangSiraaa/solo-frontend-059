@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>车站退改柜台 · 人工退改签核台（fe-sec-059）</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238c1f28'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3E铁%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body data-ready="false" data-category="G">
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">铁</div>
+      <div class="brand-text">
+        <h1>车站退改柜台 <span class="title-sub">人工退改签核台 · 延迟倒挂防护演练</span></h1>
+        <p class="brand-desc">快捷键连切 高铁 / 动车 / 直达 / 普快 ｜ 代次守卫锁死末次意图，零迟到旧果回写 ｜ 开车前截止闸门 + 锁库余票双核 ｜ 旅客单升版出新凭证，老凭证永久封存</p>
+      </div>
+    </div>
+    <div class="top-status">
+      <span class="status-pill"><span id="health-dot" class="dot dot-pending" data-testid="health-dot"></span><span id="health-text" data-testid="health-text">服务连接中…</span></span>
+      <span id="clock" class="clock" data-testid="clock">--:--:--</span>
+    </div>
+  </header>
+
+  <section class="shortcut-bar" aria-label="车次类型快捷键连切">
+    <div class="shortcut-hint">
+      <strong>柜员快捷键连切</strong>
+      <span>敲 <kbd>G</kbd>/<kbd>D</kbd>/<kbd>Z</kbd>/<kbd>K</kbd> 或数字 <kbd>1</kbd>–<kbd>4</kbd>，按键即刻高亮反馈</span>
+      <span id="key-echo" class="key-echo" data-testid="key-echo" aria-live="polite">快捷键待命：当前默认常用车次「高铁 G」</span>
+    </div>
+    <div class="key-group" id="key-group" role="group" aria-label="车次类型">
+      <button type="button" class="cat-key is-active" id="cat-G" data-cat="G" data-testid="cat-key-G" data-active="true" aria-pressed="true">
+        <span class="key-cap">G<small>1</small></span>
+        <span class="key-label">高铁</span>
+        <span class="key-lat">宽筛选 · 慢 620ms</span>
+      </button>
+      <button type="button" class="cat-key" id="cat-D" data-cat="D" data-testid="cat-key-D" data-active="false" aria-pressed="false">
+        <span class="key-cap">D<small>2</small></span>
+        <span class="key-label">动车</span>
+        <span class="key-lat">460ms</span>
+      </button>
+      <button type="button" class="cat-key" id="cat-Z" data-cat="Z" data-testid="cat-key-Z" data-active="false" aria-pressed="false">
+        <span class="key-cap">Z<small>3</small></span>
+        <span class="key-label">直达</span>
+        <span class="key-lat">300ms</span>
+      </button>
+      <button type="button" class="cat-key" id="cat-K" data-cat="K" data-testid="cat-key-K" data-active="false" aria-pressed="false">
+        <span class="key-cap">K<small>4</small></span>
+        <span class="key-label">普快</span>
+        <span class="key-lat">窄筛选 · 快 150ms</span>
+      </button>
+    </div>
+    <div class="policy-chip" data-testid="policy-chip">
+      <b>防护策略</b>
+      <span>90ms 短时防抖合并请求数 → 旧连接 AbortController 立即中止 → 响应代次校验，迟到旧果一律丢弃</span>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="panel train-panel" aria-label="车次与票价列表">
+      <div class="panel-head">
+        <h2>车次表与票价 <span class="panel-tag" id="filter-tag" data-testid="filter-tag">高铁 G · 常用车次壳体</span></h2>
+        <div class="list-meta">
+          <span>共 <b id="list-count" data-testid="list-count">0</b> 趟</span>
+          <span class="meta-sep">|</span>
+          <span>代次 <b id="gen-value" data-testid="gen-value">0</b></span>
+          <span class="meta-sep">|</span>
+          <span>旧果丢弃 <b id="stale-value" data-testid="stale-value">0</b></span>
+          <span class="meta-sep">|</span>
+          <span>中止 <b id="abort-value" data-testid="abort-value">0</b></span>
+        </div>
+      </div>
+      <div class="table-wrap" id="train-table-wrap">
+        <table class="train-table" data-testid="train-table">
+          <thead>
+            <tr>
+              <th scope="col">车次</th>
+              <th scope="col">类型</th>
+              <th scope="col">区间</th>
+              <th scope="col">发车 → 到达</th>
+              <th scope="col">历时</th>
+              <th scope="col">席别 / 票价 / 锁库余票（点选席别）</th>
+            </tr>
+          </thead>
+          <tbody id="train-list" data-testid="train-tbody">
+            <tr class="skeleton-row"><td colspan="6"><div class="skeleton-line w80"></div><div class="skeleton-line w60"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="6"><div class="skeleton-line w70"></div><div class="skeleton-line w50"></div></td></tr>
+            <tr class="skeleton-row"><td colspan="6"><div class="skeleton-line w90"></div><div class="skeleton-line w40"></div></td></tr>
+          </tbody>
+        </table>
+        <div id="list-state" class="list-state" data-testid="list-state" hidden></div>
+      </div>
+      <div class="selection-bar" id="selection-bar" data-testid="selection-bar">
+        <span>高亮车次：</span><b id="highlight-text" data-testid="highlight-text">加载中…</b>
+        <span class="selection-hint">（点击行高亮车次，点击席别芯片选定席别与票价，核台即时读取）</span>
+      </div>
+    </section>
+
+    <aside class="panel desk-panel" aria-label="车站人工退改签核台">
+      <div class="panel-head">
+        <h2>人工退改签核台</h2>
+        <span class="panel-tag tag-desk">读选定车次 · 席别 · 票价</span>
+      </div>
+
+      <div class="desk-selected" id="desk-selected" data-testid="desk-selected">
+        <div class="ds-title">
+          <span class="ds-no" id="ds-no" data-testid="ds-no">—</span>
+          <span class="badge" id="ds-type" data-testid="ds-type">—</span>
+          <span class="ds-corridor" id="ds-corridor" data-testid="ds-corridor"></span>
+        </div>
+        <div class="ds-route" id="ds-route" data-testid="ds-route">—</div>
+        <div class="ds-seat">席别 <b id="ds-seat" data-testid="ds-seat">—</b> ｜ 票价 <b class="price" id="ds-fare" data-testid="ds-fare">—</b> ｜ 锁库余票 <b id="ds-remaining" data-testid="ds-remaining">—</b></div>
+        <div class="ds-gate-mini" id="ds-gate-mini" data-testid="ds-gate-mini">闸门状态读取中…</div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-row">
+          <div class="control-text">
+            <h3>开车前退改截止闸门</h3>
+            <p id="gate-desc" data-testid="gate-desc">策略：开车前 30 分钟截止退改；开关用于模拟到点关闸</p>
+          </div>
+          <button type="button" id="gate-toggle" class="switch" role="switch" aria-checked="false" data-testid="gate-toggle">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-label" id="gate-state" data-testid="gate-state">闸门开启</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="control-row">
+          <div class="control-text">
+            <h3>锁库余票核验</h3>
+            <p>选定席别当前锁库余票 <b id="inv-remaining" data-testid="inv-remaining">—</b> 张；归零即拒办</p>
+          </div>
+          <div class="btn-row btn-col">
+            <button type="button" class="btn btn-warn" id="inv-zero" data-testid="inventory-zero">模拟余票归零</button>
+            <button type="button" class="btn" id="inv-restore" data-testid="inventory-restore">恢复锁库余票</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <div class="mode-seg" role="group" aria-label="办理模式">
+          <button type="button" class="seg-btn is-active" id="mode-change" data-mode="change" data-testid="mode-change" aria-pressed="true">改签 · 随车次升版</button>
+          <button type="button" class="seg-btn" id="mode-refund" data-mode="refund" data-testid="mode-refund" aria-pressed="false">退票</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="fare-trial-btn" data-testid="btn-fare-trial">
+          阶梯费率试算 <span class="lazy-note">（点开才加载演算包 fare-calc.js）</span>
+        </button>
+        <div id="fare-result" class="fare-result" data-testid="fare-result" hidden></div>
+        <div id="fare-chunk" class="chunk-note" data-testid="fare-chunk-loaded">阶梯费率演算包：未加载（冷开不含）</div>
+        <button type="button" class="btn btn-cta btn-block" id="issue-btn" data-testid="btn-issue">提交核台 · 核验双闸并出新凭证</button>
+        <div id="desk-result" class="desk-result" data-testid="desk-result" role="status" aria-live="polite" data-status="idle">
+          <span class="muted">核台待命：选定车次席别后可试算、提交。</span>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <h3 class="card-title">同走廊邻车 <span class="muted">（截止未到且有余票可照常办证）</span></h3>
+        <div id="neighbor-list" class="neighbor-list" data-testid="neighbor-list"><span class="muted">选择车次后加载邻车…</span></div>
+      </div>
+
+      <div class="control-card ledger-card">
+        <div class="ledger-head">
+          <h3 class="card-title">旅客单凭证台账 <span class="muted" id="order-id" data-testid="order-id"></span></h3>
+          <button type="button" class="btn btn-mini" id="reset-btn" data-testid="btn-reset">重置工况</button>
+        </div>
+        <ul id="credential-ledger" class="ledger" data-testid="credential-ledger"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <section class="lab-section" aria-label="延迟倒挂连击工况对照">
+    <div class="panel lab-panel">
+      <div class="panel-head">
+        <h2>延迟倒挂连击工况 · 浏览器对照验三处</h2>
+        <span class="panel-tag tag-lab">先发宽筛选慢几百毫秒 ｜ 后发窄筛选先到</span>
+      </div>
+      <div class="lab-grid">
+        <div class="lab-col" id="lab-naive-col">
+          <h3 class="lab-title lab-title-bad">① 无防护复现：朴素查询 · 不掐连接 · 不核代次</h3>
+          <p class="lab-desc">每轮先发慢的宽筛选 <code>GET /api/trains?type=G&amp;delay=620</code>，立刻后发快的窄筛选 <code>?type=K&amp;delay=150</code>。慢查询迟到后无条件 last-write，把新表冲回老高铁；连跑 3 轮。</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-danger" id="race-naive-run" data-testid="race-vulnerable-run">运行无防护复现 ×3</button>
+            <label class="round-pick">轮次 <input id="naive-rounds" type="number" min="1" max="9" value="3" data-testid="naive-rounds-input" aria-label="复现轮次"></label>
+          </div>
+          <div class="race-surface">
+            <div class="race-surface-head">无防护对照表面（独立渲染，绝不回写主表）｜ 终表类别：<b id="naive-final-type" data-testid="race-naive-final-type">—</b></div>
+            <div class="race-table-wrap">
+              <table class="mini-table" data-testid="race-naive-table">
+                <thead><tr><th>到达序</th><th>响应</th><th>类别</th><th>车次</th></tr></thead>
+                <tbody id="race-naive-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="race-naive-report" class="race-report report-bad" data-testid="race-naive-report" data-status="idle" data-overturns="0" data-final-type="">尚未运行：点击按钮在浏览器中证实三次倒覆。</div>
+        </div>
+
+        <div class="lab-col" id="lab-guarded-col">
+          <h3 class="lab-title lab-title-good">② 防护连击：防抖合并 + 立即中止 + 代次校验</h3>
+          <p class="lab-desc">同一倒置时延连击：90ms 短时防抖合并极快连敲；已发出的旧连接立即 abort；即使旧响应漏网，代次不符也一律丢弃。终态锁定末次意图 K。</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-success" id="race-guarded-run" data-testid="race-guarded-run">运行防护连击 ×3</button>
+            <button type="button" class="btn" id="race-key-mash" data-testid="race-key-mash">真实快捷键 G→D→Z→K 连击</button>
+          </div>
+          <div class="race-surface">
+            <div class="race-surface-head">防护对照表面 ｜ 终表类别：<b id="guarded-final-type" data-testid="race-guarded-final-type">—</b></div>
+            <div class="race-table-wrap">
+              <table class="mini-table" data-testid="race-guarded-table">
+                <thead><tr><th>轮次</th><th>裁决</th><th>应用类别</th><th>稳态耗时</th></tr></thead>
+                <tbody id="race-guarded-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="race-guarded-report" class="race-report report-good" data-testid="race-guarded-report" data-status="idle" data-stale-writes="0" data-final-type="">尚未运行：点击验证零旧果回写与末选吻合。</div>
+        </div>
+      </div>
+      <div class="event-log-wrap">
+        <h3 class="card-title">请求 / 裁决事件流（代次、中止、旧果丢弃、应用）</h3>
+        <div id="event-log" class="event-log" data-testid="event-log" aria-live="off"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="metrics-section" aria-label="性能与预算指标">
+    <div class="panel metrics-panel">
+      <h2>稳态与预算指标（验收读数，亦可读 <code>window.__TICKET_DESK__.metrics</code>）</h2>
+      <div class="metrics-grid">
+        <div class="metric" data-testid="metric-card-cold">
+          <span class="m-label">冷开脚本字节</span>
+          <b id="metric-cold-bytes" data-testid="metric-cold-bytes">测量中…</b>
+          <small>阈值 129000 B ｜ 冷开仅 shell.js 壳体</small>
+        </div>
+        <div class="metric" data-testid="metric-card-p95">
+          <span class="m-label">按键反馈 P95</span>
+          <b id="metric-key-p95" data-testid="metric-key-p95">—</b>
+          <small>阈值 25 ms ｜ keydown 内同步刷新高亮</small>
+        </div>
+        <div class="metric" data-testid="metric-card-steady">
+          <span class="m-label">末意图 → 稳态耗时</span>
+          <b id="metric-last-intent-ms" data-testid="metric-last-intent-ms">—</b>
+          <small>末次快捷键到终表渲染完成</small>
+        </div>
+        <div class="metric" data-testid="metric-card-heap">
+          <span class="m-label">切车清理后堆增长</span>
+          <b id="metric-heap-growth" data-testid="metric-heap-growth">—</b>
+          <small>阈值 12 MiB ｜ 中止/清监听/截日志</small>
+        </div>
+        <div class="metric" data-testid="metric-card-req">
+          <span class="m-label">主表 请求 / 中止 / 旧果丢弃</span>
+          <b id="metric-req-stats" data-testid="metric-req-stats">0 / 0 / 0</b>
+          <small>防抖合并后实际发出的请求数</small>
+        </div>
+        <div class="metric" data-testid="metric-card-chunk">
+          <span class="m-label">阶梯费率演算包</span>
+          <b id="metric-fare-chunk" data-testid="metric-fare-chunk">未加载</b>
+          <small>点击「阶梯费率试算」才动态 import</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>本机退改柜台 · 车站人工退改签核台 ｜ 车次表与延迟倒挂接口随 <code>npm start</code> 自启（默认 3000，兼听 8080/5173/8000）</span>
+    <span>验收钩子：<code>window.__TICKET_DESK__</code> ｜ <code>window.__RACE_LAB__</code> ｜ <code>GET /api/debug/requests</code></span>
+  </footer>
+</div>
+<script src="/assets/shell.js" defer></script>
+</body>
+</html>
